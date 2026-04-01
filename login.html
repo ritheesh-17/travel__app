@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Travel & Safety - Let's Journey</title>
+    
+    <!-- CSS and Fonts -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabaseClient.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/theme.js"></script>
+</head>
+<body class="fade-in">
+    <div class="auth-wrapper">
+        <!-- Image Side (Hidden on Mobile) -->
+        <div class="auth-image-side">
+            <div class="auth-image-overlay"></div>
+            <div class="auth-quote">
+                <h1>Smart Travel with <br><span style="color:var(--primary-color);">AI Safety</span></h1>
+                <p>Discover new horizons, track real-time safety, and curate your ultimate travel journey. Join us now.</p>
+            </div>
+        </div>
+
+        <!-- Form Side -->
+        <div class="auth-form-side" style="position:relative;">
+            <!-- Floating Theme Toggle -->
+            <button class="btn-icon" id="theme-toggle" title="Toggle Light/Dark Mode" style="position:absolute; top:20px; right:20px; z-index:100;">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+            <div class="glass-panel auth-form-container">
+                <h2 id="auth-title">Welcome Back</h2>
+                <p>Please enter your details to sign in.</p>
+                
+                <form id="auth-form">
+                    <div id="signup-fields" style="display: none;">
+                        <div class="input-group">
+                            <label for="name">Full Name</label>
+                            <i class="fa-solid fa-user"></i>
+                            <input type="text" id="name" placeholder="John Doe" style="padding-left: 45px;">
+                        </div>
+                        <div class="input-group">
+                            <label for="dob">Date of Birth</label>
+                            <i class="fa-solid fa-calendar-days"></i>
+                            <input type="date" id="dob" style="padding-left: 45px;">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="email">Email address</label>
+                        <i class="fa-solid fa-envelope"></i>
+                        <input type="email" id="email" required placeholder="name@example.com">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="password">Password</label>
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="password" required placeholder="Enter your password">
+                    </div>
+                    
+                    <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem; padding: 16px; font-size: 1.1rem;" id="submit-btn">
+                        <span>Sign In</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </form>
+                
+                <div class="auth-link">
+                    <p id="toggle-text">
+                        <span id="toggle-prefix">Don't have an account?</span> 
+                        <a href="#" id="toggle-btn">Sign up</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- The original login logic script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Redirect to index if already logged in
+            await window.auth.requireGuest();
+
+            const form = document.getElementById('auth-form');
+            const emailInput = document.getElementById('email');
+            const pwdInput = document.getElementById('password');
+            const toggleBtn = document.getElementById('toggle-btn');
+            const authTitle = document.getElementById('auth-title');
+            const submitBtn = document.getElementById('submit-btn');
+            const togglePrefix = document.getElementById('toggle-prefix');
+            
+            const signupFields = document.getElementById('signup-fields');
+            const nameInput = document.getElementById('name');
+            const dobInput = document.getElementById('dob');
+
+            let isLogin = true;
+
+            toggleBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                isLogin = !isLogin;
+                
+                // UX Changes
+                authTitle.textContent = isLogin ? 'Welcome Back' : 'Create Account';
+                submitBtn.innerHTML = isLogin 
+                    ? '<span>Sign In</span> <i class="fa-solid fa-arrow-right"></i>' 
+                    : '<span>Sign Up</span> <i class="fa-solid fa-user-plus"></i>';
+                
+                document.querySelector('.auth-form-container > p').textContent = isLogin 
+                    ? 'Please enter your details to sign in.' 
+                    : 'Embark on your journey today.';
+
+                togglePrefix.textContent = isLogin ? "Don't have an account?" : "Already have an account?";
+                toggleBtn.textContent = isLogin ? "Sign up" : "Sign in";
+                
+                signupFields.style.display = isLogin ? 'none' : 'block';
+                nameInput.required = !isLogin;
+                dobInput.required = !isLogin;
+            });
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span>Processing...</span> <i class="fa-solid fa-circle-notch fa-spin"></i>';
+
+                const email = emailInput.value.trim();
+                const pwd = pwdInput.value.trim();
+                const name = nameInput ? nameInput.value.trim() : '';
+                const dob = dobInput ? dobInput.value : '';
+
+                let result;
+                if (isLogin) {
+                    result = await window.auth.login(email, pwd);
+                } else {
+                    result = await window.auth.signup(email, pwd, name, dob);
+                }
+
+                if (result.error) {
+                    window.utils.showToast(result.error, 'error');
+                } else {
+                    window.utils.showToast(isLogin ? 'Login successful!' : 'Signup successful! Redirecting...', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1000);
+                }
+                
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = isLogin 
+                    ? '<span>Sign In</span> <i class="fa-solid fa-arrow-right"></i>' 
+                    : '<span>Sign Up</span> <i class="fa-solid fa-user-plus"></i>';
+            });
+        });
+    </script>
+</body>
+</html>

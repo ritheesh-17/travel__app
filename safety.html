@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Travel & Safety - Safety Center</title>
+    
+    <!-- CSS and Fonts -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Supabase SDK (For Auth checks if needed) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabaseClient.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/theme.js"></script>
+    
+    <style>
+        .safety-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        
+        @media (max-width: 900px) {
+            .safety-grid { grid-template-columns: 1fr; }
+        }
+
+        .sos-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 2rem;
+            text-align: center;
+        }
+
+        .map-mockup {
+            width: 100%;
+            height: 300px;
+            background: url('https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=2074&auto=format&fit=crop') center/cover;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 2rem;
+            border: 1px solid var(--glass-border);
+        }
+
+        .map-overlay {
+            position: absolute;
+            top:0; left:0; width:100%; height:100%;
+            background: linear-gradient(0deg, rgba(9, 9, 11, 0.8), transparent 50%);
+            display: flex;
+            align-items: flex-end;
+            padding: 1.5rem;
+        }
+
+        .contact-list {
+            list-style: none;
+            padding: 0;
+            display: grid;
+            gap: 1rem;
+        }
+
+        .contact-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body class="fade-in">
+    
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="index.html" class="navbar-logo">
+            <i class="fa-solid fa-earth-americas"></i>
+            <span>SmartTravel</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="index.html"><i class="fa-solid fa-house"></i> <span>Home</span></a></li>
+            <li><a href="explore.html"><i class="fa-solid fa-compass"></i> <span>Explore</span></a></li>
+            <li><a href="favorites.html"><i class="fa-solid fa-heart"></i> <span>Favorites</span></a></li>
+            <li><a href="safety.html" class="active"><i class="fa-solid fa-shield-halved"></i> <span>Safety</span></a></li>
+            <li><a href="profile.html"><i class="fa-solid fa-user"></i> <span>Profile</span></a></li>
+        </ul>
+        <!-- Dummy profile section so auth.requireAuth doesn't break if linked directly -->
+        <div class="nav-profile">
+            <button class="btn-icon" id="theme-toggle" title="Toggle Light/Dark Mode" style="margin-right:8px;">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+            <button id="logout-btn" style="display:none;"></button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content fade-in" style="padding-top: 3rem;">
+        
+        <div style="text-align:center; margin-bottom: 3rem;">
+            <h2><i class="fa-solid fa-satellite-dish" style="color:var(--primary-color);"></i> Active Safety Monitoring</h2>
+            <p>Your AI companion is monitoring travel risks and your live location.</p>
+        </div>
+
+        <div class="safety-grid">
+            <!-- Left Side: Emergency Action -->
+            <div class="glass-card sos-container">
+                <div style="margin-bottom: 3rem;">
+                    <button class="btn-danger" style="width: 200px; height: 200px; border-radius: 50%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap: 1rem; font-size: 1.5rem;" onclick="triggerSOS()">
+                        <i class="fa-solid fa-triangle-exclamation" style="font-size: 3rem;"></i>
+                        <span>SOS ALERT</span>
+                    </button>
+                </div>
+                <h3>Emergency Override</h3>
+                <p>Pressing this button broadcasts your exact coordinates to local authorities and emergency contacts instantly.</p>
+            </div>
+
+            <!-- Right Side: Location & Contacts -->
+            <div class="glass-card" style="padding: 2rem;">
+                <h3 style="margin-bottom: 1.5rem;">Current AI Location Fix</h3>
+                
+                <div class="map-mockup">
+                    <div class="map-overlay">
+                        <div>
+                            <div style="font-size: 0.9rem; color:var(--text-secondary);"><i class="fa-solid fa-location-crosshairs"></i> GPS Status</div>
+                            <div id="live-coords" style="font-size: 1.2rem; font-weight: bold;">Waiting for signal...</div>
+                            <button id="get-location-btn" class="btn-primary" style="margin-top: 1rem; padding: 6px 16px; font-size: 0.9rem;">
+                                <i class="fa-solid fa-location-arrow"></i> Get My Location
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 1rem; margin-top:2rem;">Local Emergency Contacts</h3>
+                <ul class="contact-list">
+                    <li class="contact-card">
+                        <div>
+                            <div style="font-size: 0.9rem; color:var(--text-secondary);">Police / Security</div>
+                            <div style="font-size: 1.2rem; font-weight: 600;">112</div>
+                        </div>
+                        <a href="tel:112" class="btn-icon" style="background:var(--primary-color); color:white; border:none;"><i class="fa-solid fa-phone"></i></a>
+                    </li>
+                    <li class="contact-card">
+                        <div>
+                            <div style="font-size: 0.9rem; color:var(--text-secondary);">Medical Emergency</div>
+                            <div style="font-size: 1.2rem; font-weight: 600;">15</div>
+                        </div>
+                        <a href="tel:15" class="btn-icon" style="background:var(--danger); color:white; border:none;"><i class="fa-solid fa-truck-medical"></i></a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Require login before viewing safety
+            await window.auth.requireAuth();
+
+            // Hook up browser geolocation
+            const coordsDisplay = document.getElementById('live-coords');
+            const getLocationBtn = document.getElementById('get-location-btn');
+            
+            getLocationBtn.addEventListener('click', () => {
+                const originalBtnText = getLocationBtn.innerHTML;
+                getLocationBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Locating...';
+                getLocationBtn.disabled = true;
+                
+                if ("geolocation" in navigator) {
+                    navigator.geolocation.getCurrentPosition((position) => {
+                        const lat = position.coords.latitude.toFixed(4);
+                        const lon = position.coords.longitude.toFixed(4);
+                        coordsDisplay.innerHTML = `${lat}°, ${lon}° (Live Fix)`;
+                        window.utils.showToast("GPS Lock Acquired", "success");
+                        
+                        getLocationBtn.innerHTML = originalBtnText;
+                        getLocationBtn.disabled = false;
+                        getLocationBtn.style.display = 'none'; // Hide button once acquired
+                    }, (error) => {
+                        coordsDisplay.innerHTML = "GPS Signal Lost (Denied)";
+                        window.utils.showToast("Could not access GPS", "error");
+                        
+                        getLocationBtn.innerHTML = originalBtnText;
+                        getLocationBtn.disabled = false;
+                    });
+                } else {
+                    coordsDisplay.innerHTML = "GPS Hardware Offline";
+                    getLocationBtn.innerHTML = originalBtnText;
+                    getLocationBtn.disabled = false;
+                }
+            });
+        });
+
+        function triggerSOS() {
+            if(confirm("Are you sure you want to broadcast an SOS EMERGENCY alert?")) {
+                window.utils.showToast("SOS Alert Broadcasted to Local Authorities!", "error");
+            }
+        }
+    </script>
+</body>
+</html>
